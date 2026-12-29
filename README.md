@@ -4,6 +4,14 @@ Projeto de automação em **Ladder** para um CPU Siemens S7-1500, testado sem ha
 
 *English: a simulated conveyor controlled by an S7-1500 program (LAD): start/stop latch, part counter, 10 s jam alarm with manual reset, status lights and one-box-at-a-time feeding.*
 
+## Vídeo de demonstração
+
+[![Ver o vídeo de demonstração no YouTube](images/video-thumbnail.jpg)](https://youtu.be/YsMy6LxrVdU)
+
+▶ [Ver no YouTube](https://youtu.be/YsMy6LxrVdU) (2 min 48 s, legendas em inglês). O som do simulador foi acrescentado na edição.
+
+## Capturas
+
 ![TIA Portal em monitorização, Factory I/O e PLCSIM Advanced](images/tia-factoryio-lado-a-lado.jpg)
 
 ![Cena no Factory I/O](images/factoryio-cena.jpg)
