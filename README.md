@@ -1,8 +1,14 @@
-# Esteira automática com deteção de encravamento (TIA Portal + Factory I/O)
+# Industrial Conveyor Automation
 
 Projeto de automação em **Ladder** para um CPU Siemens S7-1500, testado sem hardware com **S7-PLCSIM Advanced** e uma cena 3D em **Factory I/O**.
 
 *English: a simulated conveyor controlled by an S7-1500 program (LAD): start/stop latch, part counter, 10 s jam alarm with manual reset, status lights and one-box-at-a-time feeding.*
+
+## Objetivo
+
+Este é um projeto **simples**, feito para integrar várias tecnologias e saberes num só sistema: uma esteira simulada, controlada por um PLC, que vai ganhando operação, registo de dados e comunicação com outros sistemas. A versão atual cobre o controlo; o resto está no plano abaixo.
+
+*English: a simple project built to bring several technologies together around one simulated conveyor, one phase at a time.*
 
 ## Vídeo de demonstração
 
@@ -111,6 +117,13 @@ Em 29/12/2026, retirando a caixa da esteira a meio do percurso e voltando a carr
 - O Reset também zera o contador.
 - Os botões são simulados. Não há circuito de paragem de emergência nem funções de segurança.
 
-## Próximos passos
+## Plano
 
-HMI, um bloco em SCL, registo de eventos em Python, redes industriais e ligação a ROS 2.
+| Fase | Conteúdo | Tecnologias | Estado |
+| --- | --- | --- | --- |
+| 1. Controlo | Start/Stop, contador, alarme de encravamento, cena 3D | Ladder, TIA Portal, PLCSIM Advanced, Factory I/O | Feito |
+| 2. Operação | Ecrã de operador com estado, contador e alarmes | HMI (WinCC) | Planeado |
+| 3. Cálculo | Indicadores de produção e de falhas | SCL | Planeado |
+| 4. Dados | Recolha dos eventos do PLC e registo numa base de dados | C#, OPC UA, SQL Server | Planeado |
+| 5. Análise | Relatório a partir da base de dados | SQL, Python | Planeado |
+| 6. Integração | Painel remoto e ligação a robótica | MQTT, Node-RED, ROS 2 | Planeado |
