@@ -4,6 +4,8 @@ Projeto de automação em **Ladder** para um CPU Siemens S7-1500, testado sem ha
 
 *English: a simulated conveyor controlled by an S7-1500 program (LAD): start/stop latch, part counter, 10 s jam alarm with manual reset, status lights and one-box-at-a-time feeding.*
 
+![TIA Portal em monitorização, Factory I/O e PLCSIM Advanced](images/tia-factoryio-lado-a-lado.jpg)
+
 ![Cena no Factory I/O](images/factoryio-cena.jpg)
 
 ## O que faz
@@ -77,6 +79,8 @@ A permissão de alimentação é: `Motor AND NOT Alarme AND NOT PecaEmTransito`.
 | Caixas a chegar à saída | Contador 1, 2 |
 | Reset | Contador volta a 0 |
 | Cerca de 35 s em funcionamento normal | Uma caixa de cada vez, sem falsos alarmes |
+
+Em 29/12/2026, retirando a caixa da esteira a meio do percurso e voltando a carregar em Start, o alarme disparou. Depois de Reset e Start, o contador voltou a contar a partir de 0.
 
 ## Decisões
 
