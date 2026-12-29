@@ -102,13 +102,65 @@ Em 29/12/2026, retirando a caixa da esteira a meio do percurso e voltando a carr
 - **FC separado** para a alimentação, que não precisa de memória.
 - **Stop em NC:** um fio partido para a máquina.
 
-## Como correr
+## Instalação
 
-1. Extrair `tia/Project2_TIA_V21.zip` e abrir o projeto no TIA Portal V21.
-2. No S7-PLCSIM Advanced, criar uma instância chamada `factoryio`.
-3. Compilar e descarregar o PLC_1.
-4. Abrir `factoryio/Esteira_Portfolio.factoryio`, escolher o driver **Siemens S7-PLCSIM** e ligar.
-5. Correr a simulação e carregar em Start.
+Testado em Windows 11. Usar só os downloads oficiais.
+
+| Programa | Para que serve | Onde obter | Licença |
+| --- | --- | --- | --- |
+| TIA Portal V21.1 (STEP 7) | Programar o PLC | [Siemens Industry Online Support](https://support.industry.siemens.com) (pede conta) | Trial de 21 dias |
+| S7-PLCSIM Advanced V9 | PLC virtual | Siemens Industry Online Support | Trial de 21 dias |
+| Factory I/O 2.5.10 | Cena 3D | [factoryio.com](https://factoryio.com) | Precisa de uma edição com o driver Siemens (usei a Ultimate); tem período experimental |
+
+No S7-PLCSIM Advanced é preciso a licença **Advanced**: o modo Standard não permite TCP/IP nem acesso pela API.
+
+## Como ligar tudo
+
+A ordem importa: primeiro o PLC virtual, depois o TIA, por fim o Factory I/O.
+
+```
+TIA Portal ──carrega o programa──► PLCSIM Advanced (instância "factoryio") ◄──E/S──► Factory I/O
+```
+
+### 1. PLCSIM Advanced
+
+1. Abrir o S7-PLCSIM Advanced.
+2. Escolher o modo **TCP/IP** (adaptador *Siemens PLCSIM Virtual Ethernet Adapter*).
+3. Criar e ligar uma instância **S7-1500** chamada `factoryio`, com licença Advanced.
+
+### 2. TIA Portal
+
+1. Extrair `tia/Project2_TIA_V21.zip` e abrir o projeto.
+2. Nas propriedades do projeto, separador **Protection**, confirmar que **Support simulation during block compilation** está marcado.
+3. Compilar o PLC_1.
+4. **Download to device**, escolhendo a interface *Siemens PLCSIM Virtual Ethernet Adapter*. O PLC fica em `192.168.0.1`.
+5. Passar o PLC a **RUN**. Para ver os sinais a verde, abrir o `FB_Esteira` e ligar **Monitoring on/off**.
+
+### 3. Factory I/O
+
+1. Abrir `factoryio/Esteira_Portfolio.factoryio`.
+2. Abrir a consola em **View > Open Console** e indicar o nome da instância:
+
+   ```
+   drivers.siemens_s7plcsim.instance_name = 'factoryio'
+   ```
+
+   O nome tem de ser igual ao da instância no PLCSIM Advanced. Se usar outro nome, pô-lo neste comando.
+3. Carregar em **F4** (drivers), escolher **Siemens S7-PLCSIM** e carregar em **Connect**. Fica um visto verde.
+4. Correr a simulação e carregar em **Start** no quadro (manter o clique cerca de 1 segundo).
+
+A cena já traz o mapeamento das entradas e saídas. Se for preciso refazê-lo, seguir a tabela [Entradas e saídas](#entradas-e-saídas); o visor usa uma saída numérica do tipo **REAL** em `%QD30`.
+
+Referência oficial: [Factory I/O com S7-PLCSIM Advanced](https://docs.factoryio.com/tutorials/siemens/setting-up-s7-plcsim-advanced-V4/).
+
+## Problemas que encontrei
+
+| Sintoma | Causa | Solução |
+| --- | --- | --- |
+| `Unable to Start RPC server` no Factory I/O | O Smart App Control do Windows 11 bloqueou o `FastRPC.dll` do driver | Desliguei o Smart App Control. Reduz a proteção do Windows e pode não ser possível voltar a ligá-lo sem reinstalar, por isso é uma decisão a ponderar |
+| `Error Code: -4, DoesNotExist` | O Factory I/O não encontra a instância (nome diferente ou sem licença Advanced) | Instância Advanced chamada `factoryio` e o comando da consola acima |
+| Modos TCP/IP a cinzento no PLCSIM | Há instâncias ligadas | Desligar todas as instâncias antes de mudar o modo |
+| Uma saída ou o emissor não reage ao PLC | A tag está **FORCED** no Factory I/O | **View > Dock All Tags** e carregar em **FORCED** para libertar |
 
 ## Limitações conhecidas
 
