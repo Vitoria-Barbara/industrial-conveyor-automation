@@ -40,6 +40,16 @@ Os botões da HMI escrevem bits próprios e não as entradas físicas. Uma netwo
 "Cmd_Reset" := "B_Reset" OR "HMI_Reset";
 ```
 
+### Porquê SCL nesta parte
+
+São três expressões booleanas, sem memória nem temporização. Em SCL:
+
+- cada comando fica numa linha, e as três origens (física e HMI) leem-se lado a lado;
+- o `AND NOT` do Stop fica explícito, com o comentário sobre o contacto NC na própria linha;
+- juntar outra origem de comando (por exemplo, um painel remoto) é acrescentar um termo à expressão.
+
+Em Ladder funcionaria igualmente bem, com três redes. A escolha é de legibilidade, não de desempenho. O controlo da máquina (arranque, encravamento, alarme) ficou em **Ladder**, onde o estado de cada contacto se vê facilmente em monitorização. A regra que segui: Ladder para lógica de contactos, SCL para expressões, cálculos e tratamento de dados.
+
 | Endereço | Tag | Função |
 | --- | --- | --- |
 | %M10.0 | HMI_Start | Botão START da HMI |
