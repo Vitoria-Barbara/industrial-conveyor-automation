@@ -31,6 +31,7 @@ HMI **KTP700 Basic PN** feita em WinCC e testada no simulador, ligada ao PLC vir
 - Botões **START**, **STOP** e **RESET**.
 - Indicadores **RUNNING** (verde), **ALARM** (amarelo) e **STOPPED** (vermelho).
 - Contador de peças.
+- **RUN TIME (s)**, **FAULTS** e **PARTS / MIN** (ver [Indicadores de produção](#indicadores-de-produção-scl)).
 
 Os botões da HMI escrevem bits próprios e não as entradas físicas. Uma network em **SCL** no OB1 junta as duas origens, por isso o quadro da cena e a HMI funcionam ao mesmo tempo:
 
@@ -58,6 +59,20 @@ Em Ladder funcionaria igualmente bem, com três redes. A escolha é de legibilid
 | %M10.3 | Cmd_Start | Comando Start usado pelo FB_Esteira |
 | %M10.4 | Cmd_Stop | Comando Stop usado pelo FB_Esteira |
 | %M10.5 | Cmd_Reset | Comando Reset usado pelo FB_Esteira |
+
+## Indicadores de produção (SCL)
+
+Bloco [`FB_Indicadores`](tia/scl/FB_Indicadores.scl), escrito em **SCL** e chamado no OB1. Só lê o motor, o alarme e o contador; não altera o controlo da esteira.
+
+| Indicador | Cálculo | Reset |
+| --- | --- | --- |
+| Tempo em operação (s) | Um impulso por segundo (TON) enquanto o motor está ligado | Volta a 0 |
+| Número de falhas | Soma 1 quando o alarme passa a ativo (flanco) | Mantém-se |
+| Peças por minuto | `peças * 60 / tempo`, protegido contra divisão por zero | Volta a 0 |
+
+**Porquê SCL aqui:** há contas, conversões de tipo (`INT` e `DINT` para `REAL`) e uma condição para evitar dividir por zero. Em SCL são poucas linhas legíveis; em Ladder seriam vários blocos `CONV`, `MUL` e `DIV` espalhados por redes.
+
+O número de falhas sobrevive ao Reset para não se perder o registo ao limpar o alarme. Não é retentivo: recomeça a 0 quando o PLC reinicia.
 
 ## O que faz
 
@@ -104,6 +119,7 @@ Em Ladder funcionaria igualmente bem, com três redes. A escolha é de legibilid
 | Main [OB1] | Liga as E/S aos blocos, junta os comandos físicos e da HMI (SCL), converte o contador para o visor e comanda as luzes e a sirene |
 | FB_Esteira [FB1] + FB_Esteira_DB | Motor, caixa em trânsito, temporizador, alarme e contador |
 | FC_Alimentacao [FC1] | Permissão para emitir a caixa seguinte |
+| FB_Indicadores [FB2] + FB_Indicadores_DB | Tempo em operação, número de falhas e peças por minuto (SCL) |
 
 A permissão de alimentação é: `Motor AND NOT Alarme AND NOT PecaEmTransito`.
 
@@ -143,6 +159,15 @@ Em 29/12/2026, retirando a caixa da esteira a meio do percurso e voltando a carr
 | Factory I/O em pausa mais de 10 s com a esteira ligada | Indicador de alarme amarelo |
 | RESET na HMI | Alarme limpo, contador a 0, indicador vermelho |
 | Contador na HMI e visor na cena | Mesmo valor (8) |
+
+### Testes dos indicadores (30/12/2026)
+
+| Teste | Resultado observado |
+| --- | --- |
+| 60 s em funcionamento | 8 peças, 60 s, 8.0 peças/min |
+| Factory I/O em pausa até disparar o alarme | Falhas 1 (uma só vez enquanto o alarme fica ativo); tempo parado em 75 s |
+| RESET | Peças 0, tempo 0, falhas continua 1 |
+| 45 s depois de novo START | 7 peças, 45 s, 9.3 peças/min |
 
 ## Decisões
 
@@ -214,6 +239,7 @@ Referência oficial: [Factory I/O com S7-PLCSIM Advanced](https://docs.factoryio
 
 | Sintoma | Causa | Solução |
 | --- | --- | --- |
+| O tempo em operação ficava em 0 com o motor ligado | No S7-1500, ler `Q` de um temporizador IEC também o atualiza. Com `IN := Motor AND NOT T.Q`, o temporizador reiniciava antes de o `IF` ver o `Q` a TRUE | Ler o `Q` uma só vez para uma variável (`Impulso`) e usar essa variável no `IN` |
 | `Unable to Start RPC server` no Factory I/O | O Smart App Control do Windows 11 bloqueou o `FastRPC.dll` do driver | Desliguei o Smart App Control. Reduz a proteção do Windows e pode não ser possível voltar a ligá-lo sem reinstalar, por isso é uma decisão a ponderar |
 | `Error Code: -4, DoesNotExist` | O Factory I/O não encontra a instância (nome diferente ou sem licença Advanced) | Instância Advanced chamada `factoryio` e o comando da consola acima |
 | Modos TCP/IP a cinzento no PLCSIM | Há instâncias ligadas | Desligar todas as instâncias antes de mudar o modo |
@@ -233,7 +259,7 @@ Referência oficial: [Factory I/O com S7-PLCSIM Advanced](https://docs.factoryio
 | --- | --- | --- | --- |
 | 1. Controlo | Start/Stop, contador, alarme de encravamento, cena 3D | Ladder, TIA Portal, PLCSIM Advanced, Factory I/O | Feito |
 | 2. Operação | Ecrã de operador com estado, contador e alarme | HMI (WinCC) | Feito |
-| 3. Cálculo | Indicadores de produção e de falhas | SCL | Em curso (já há lógica de comandos em SCL) |
+| 3. Cálculo | Indicadores de produção e de falhas | SCL | Feito |
 | 4. Dados | Recolha dos eventos do PLC e registo numa base de dados | C#, OPC UA, SQL Server | Planeado |
 | 5. Análise | Relatório a partir da base de dados | SQL, Python | Planeado |
 | 6. Integração | Painel remoto e ligação a robótica | MQTT, Node-RED, ROS 2 | Planeado |

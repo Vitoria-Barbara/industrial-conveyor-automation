@@ -1,0 +1,61 @@
+FUNCTION_BLOCK "FB_Indicadores"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Motor : Bool;    // esteira ligada
+      Alarme : Bool;   // alarme de encravamento
+      Reset : Bool;    // comando de reset
+      Pecas : Int;     // contador de pecas
+   END_VAR
+
+   VAR_OUTPUT
+      TempoOperacao : DInt;    // segundos com o motor ligado
+      NumFalhas : Int;         // alarmes desde o arranque do PLC
+      PecasPorMinuto : Real;   // media desde o ultimo reset
+   END_VAR
+
+   VAR
+      AlarmeAnterior : Bool;
+      Impulso : Bool;    // copia do Q do temporizador (um ciclo por segundo)
+      T_Segundo {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+   END_VAR
+
+BEGIN
+	// Reset zera o tempo (o contador de pecas tambem e zerado); as falhas mantem-se
+	IF #Reset THEN
+	    #TempoOperacao := 0;
+	END_IF;
+
+	// Base de tempo: um impulso por segundo enquanto o motor esta ligado
+	// Nota S7-1500: ler T_Segundo.Q tambem atualiza o temporizador, por isso o Q
+	// e lido uma unica vez para #Impulso e nunca dentro do IN
+	#T_Segundo(IN := #Motor AND NOT #Impulso,
+	           PT := T#1s);
+	#Impulso := #T_Segundo.Q;
+	IF #Impulso THEN
+	    #TempoOperacao := #TempoOperacao + 1;
+	END_IF;
+
+	// Conta uma falha apenas quando o alarme passa a ativo (flanco)
+	IF #Alarme AND NOT #AlarmeAnterior THEN
+	    #NumFalhas := #NumFalhas + 1;
+	END_IF;
+	#AlarmeAnterior := #Alarme;
+
+	// Media de producao, protegida contra divisao por zero
+	IF #TempoOperacao > 0 THEN
+	    #PecasPorMinuto := INT_TO_REAL(#Pecas) * 60.0 / DINT_TO_REAL(#TempoOperacao);
+	ELSE
+	    #PecasPorMinuto := 0.0;
+	END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "FB_Indicadores_DB"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+"FB_Indicadores"
+
+BEGIN
+
+END_DATA_BLOCK
