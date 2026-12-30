@@ -2,7 +2,7 @@
 
 Projeto de automação em **Ladder** para um CPU Siemens S7-1500, testado sem hardware com **S7-PLCSIM Advanced** e uma cena 3D em **Factory I/O**.
 
-*English: a simulated conveyor controlled by an S7-1500 program (LAD): start/stop latch, part counter, 10 s jam alarm with manual reset, status lights and one-box-at-a-time feeding.*
+*English: a simulated conveyor controlled by an S7-1500 program (LAD and SCL): start/stop latch, part counter, 10 s jam alarm with manual reset, status lights, one-box-at-a-time feeding and a WinCC operator screen.*
 
 ## Objetivo
 
@@ -22,6 +22,33 @@ Este é um projeto **simples**, feito para integrar várias tecnologias e sabere
 
 ![Cena no Factory I/O](images/factoryio-cena.jpg)
 
+## Ecrã de operador (HMI)
+
+![Ecrã de operador no simulador do WinCC](images/hmi-ecra-operador.jpg)
+
+HMI **KTP700 Basic PN** feita em WinCC e testada no simulador, ligada ao PLC virtual:
+
+- Botões **START**, **STOP** e **RESET**.
+- Indicadores **RUNNING** (verde), **ALARM** (amarelo) e **STOPPED** (vermelho).
+- Contador de peças.
+
+Os botões da HMI escrevem bits próprios e não as entradas físicas. Uma network em **SCL** no OB1 junta as duas origens, por isso o quadro da cena e a HMI funcionam ao mesmo tempo:
+
+```scl
+"Cmd_Start" := "B_Start" OR "HMI_Start";
+"Cmd_Stop"  := "B_Stop" AND NOT "HMI_Stop";   // Stop NC: TRUE em repouso
+"Cmd_Reset" := "B_Reset" OR "HMI_Reset";
+```
+
+| Endereço | Tag | Função |
+| --- | --- | --- |
+| %M10.0 | HMI_Start | Botão START da HMI |
+| %M10.1 | HMI_Stop | Botão STOP da HMI |
+| %M10.2 | HMI_Reset | Botão RESET da HMI |
+| %M10.3 | Cmd_Start | Comando Start usado pelo FB_Esteira |
+| %M10.4 | Cmd_Stop | Comando Stop usado pelo FB_Esteira |
+| %M10.5 | Cmd_Reset | Comando Reset usado pelo FB_Esteira |
+
 ## O que faz
 
 - **Start / Stop** com auto-retenção. O Start atua só no flanco, por isso um botão preso não rearranca a esteira.
@@ -36,6 +63,7 @@ Este é um projeto **simples**, feito para integrar várias tecnologias e sabere
 | Ferramenta | Versão |
 | --- | --- |
 | TIA Portal | V21.1 |
+| WinCC (HMI) e Runtime Simulator | V21.1 |
 | S7-PLCSIM Advanced | V9 |
 | Factory I/O | 2.5.10 |
 | CPU | 1511-1 PN (simulado), 192.168.0.1 |
@@ -63,7 +91,7 @@ Este é um projeto **simples**, feito para integrar várias tecnologias e sabere
 
 | Bloco | Função |
 | --- | --- |
-| Main [OB1] | Liga as E/S aos blocos, converte o contador para o visor e comanda as luzes e a sirene |
+| Main [OB1] | Liga as E/S aos blocos, junta os comandos físicos e da HMI (SCL), converte o contador para o visor e comanda as luzes e a sirene |
 | FB_Esteira [FB1] + FB_Esteira_DB | Motor, caixa em trânsito, temporizador, alarme e contador |
 | FC_Alimentacao [FC1] | Permissão para emitir a caixa seguinte |
 
@@ -96,8 +124,19 @@ A permissão de alimentação é: `Motor AND NOT Alarme AND NOT PecaEmTransito`.
 
 Em 29/12/2026, retirando a caixa da esteira a meio do percurso e voltando a carregar em Start, o alarme disparou. Depois de Reset e Start, o contador voltou a contar a partir de 0.
 
+### Testes da HMI (30/12/2026)
+
+| Teste | Resultado observado |
+| --- | --- |
+| START na HMI | Esteira anda, indicador verde, contador sobe |
+| STOP na HMI | Esteira para, indicador vermelho |
+| Factory I/O em pausa mais de 10 s com a esteira ligada | Indicador de alarme amarelo |
+| RESET na HMI | Alarme limpo, contador a 0, indicador vermelho |
+| Contador na HMI e visor na cena | Mesmo valor (8) |
+
 ## Decisões
 
+- **Bits separados para a HMI:** o Factory I/O escreve as entradas `%I`, por isso a HMI não lhes pode escrever.
 - **FB com DB de instância** para o estado da esteira (memórias, temporizador, contador), para poder reutilizar o bloco.
 - **FC separado** para a alimentação, que não precisa de memória.
 - **Stop em NC:** um fio partido para a máquina.
@@ -111,6 +150,8 @@ Testado em Windows 11. Usar só os downloads oficiais.
 | TIA Portal V21.1 (STEP 7) | Programar o PLC | [Siemens Industry Online Support](https://support.industry.siemens.com) (pede conta) | Trial de 21 dias |
 | S7-PLCSIM Advanced V9 | PLC virtual | Siemens Industry Online Support | Trial de 21 dias |
 | Factory I/O 2.5.10 | Cena 3D | [factoryio.com](https://factoryio.com) | Precisa de uma edição com o driver Siemens (usei a Ultimate); tem período experimental |
+
+A HMI precisa do **WinCC** instalado com o TIA Portal (incluindo o Runtime Simulator). Ao criar a HMI, o TIA pode propor ativar um trial de WinCC Unified: para este painel Basic carreguei em **Skip**.
 
 No S7-PLCSIM Advanced é preciso a licença **Advanced**: o modo Standard não permite TCP/IP nem acesso pela API.
 
@@ -149,6 +190,12 @@ TIA Portal ──carrega o programa──► PLCSIM Advanced (instância "factor
 3. Carregar em **F4** (drivers), escolher **Siemens S7-PLCSIM** e carregar em **Connect**. Fica um visto verde.
 4. Correr a simulação e carregar em **Start** no quadro (manter o clique cerca de 1 segundo).
 
+### 4. HMI
+
+1. No TIA, abrir um ecrã da `HMI_1`.
+2. Iniciar a simulação (**Online > Simulation > Start**, ou `Ctrl+Shift+X`). Abre a janela **RT Simulator**.
+3. Carregar em **START** no ecrã. O Factory I/O tem de estar ligado e a correr, porque o Stop físico (NC) vem da cena.
+
 A cena já traz o mapeamento das entradas e saídas. Se for preciso refazê-lo, seguir a tabela [Entradas e saídas](#entradas-e-saídas); o visor usa uma saída numérica do tipo **REAL** em `%QD30`.
 
 Referência oficial: [Factory I/O com S7-PLCSIM Advanced](https://docs.factoryio.com/tutorials/siemens/setting-up-s7-plcsim-advanced-V4/).
@@ -167,6 +214,7 @@ Referência oficial: [Factory I/O com S7-PLCSIM Advanced](https://docs.factoryio
 - A deteção de encravamento acompanha uma caixa de cada vez.
 - Se a simulação for reiniciada com uma caixa em trânsito, o PLC continua à espera dela. Carregar em Reset e depois em Start.
 - O Reset também zera o contador.
+- Se a ligação à HMI se perder com um botão carregado, o bit desse botão pode ficar ativo. Não há verificação de comunicação.
 - Os botões são simulados. Não há circuito de paragem de emergência nem funções de segurança.
 
 ## Plano
@@ -174,8 +222,8 @@ Referência oficial: [Factory I/O com S7-PLCSIM Advanced](https://docs.factoryio
 | Fase | Conteúdo | Tecnologias | Estado |
 | --- | --- | --- | --- |
 | 1. Controlo | Start/Stop, contador, alarme de encravamento, cena 3D | Ladder, TIA Portal, PLCSIM Advanced, Factory I/O | Feito |
-| 2. Operação | Ecrã de operador com estado, contador e alarmes | HMI (WinCC) | Planeado |
-| 3. Cálculo | Indicadores de produção e de falhas | SCL | Planeado |
+| 2. Operação | Ecrã de operador com estado, contador e alarme | HMI (WinCC) | Feito |
+| 3. Cálculo | Indicadores de produção e de falhas | SCL | Em curso (já há lógica de comandos em SCL) |
 | 4. Dados | Recolha dos eventos do PLC e registo numa base de dados | C#, OPC UA, SQL Server | Planeado |
 | 5. Análise | Relatório a partir da base de dados | SQL, Python | Planeado |
 | 6. Integração | Painel remoto e ligação a robótica | MQTT, Node-RED, ROS 2 | Planeado |
