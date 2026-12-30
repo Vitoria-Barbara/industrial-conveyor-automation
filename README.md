@@ -1,6 +1,6 @@
 # Industrial Conveyor Automation
 
-Projeto de automação em **Ladder** para um CPU Siemens S7-1500, testado sem hardware com **S7-PLCSIM Advanced** e uma cena 3D em **Factory I/O**.
+Projeto de automação em **Ladder** e **SCL** para um CPU Siemens S7-1500, testado sem hardware com **S7-PLCSIM Advanced** e uma cena 3D em **Factory I/O**.
 
 *English: a simulated conveyor controlled by an S7-1500 program (LAD and SCL): start/stop latch, part counter, 10 s jam alarm with manual reset, status lights, one-box-at-a-time feeding and a WinCC operator screen.*
 
